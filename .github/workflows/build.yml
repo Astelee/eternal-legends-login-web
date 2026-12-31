@@ -1,0 +1,82 @@
+name: Compilar login
+on: [push, workflow_dispatch]
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo install wasm-pack --locked
+      - run: wasm-pack build --target web --out-dir web/pkg
+      - run: rm -f web/pkg/.gitignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: login-web
+          path: web
+
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # WASM (o APK precisa de web/pkg/ dentro dos assets)
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo install wasm-pack --locked
+      - run: wasm-pack build --target web --out-dir web/pkg
+      - run: rm -f web/pkg/.gitignore
+      - name: Sincronizar web/ nos assets do Android
+        run: |
+          rm -rf android/app/src/main/assets
+          mkdir -p android/app/src/main/assets
+          cp -r web/. android/app/src/main/assets/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar SDK platform + build-tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          yes | sdkmanager "platforms;android-36" "build-tools;36.1.0"
+
+      - name: Restaurar keystore de release
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/release.keystore
+
+      - name: Build do APK release (manual, sem Gradle)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
+          cd android
+          mkdir -p build/classes build/compiled build/dex
+          javac -encoding UTF-8 -cp "$ANDROID_JAR:libs/ext/classes.jar:libs/annotation-1.2.0.jar:libs/ext/core-classes.jar" \
+            -d build/classes app/src/main/java/com/astelee/eternallegends/loginweb/MainActivity.java
+          jar cf build/app-classes.jar -C build/classes .
+          aapt2 compile -o build/compiled app/src/main/res/values/strings.xml \
+            app/src/main/res/mipmap-mdpi/ic_launcher.png \
+            app/src/main/res/mipmap-hdpi/ic_launcher.png \
+            app/src/main/res/mipmap-xhdpi/ic_launcher.png \
+            app/src/main/res/mipmap-xxhdpi/ic_launcher.png \
+            app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          aapt2 link -o build/app-unsigned.apk -I "$ANDROID_JAR" \
+            --manifest app/src/main/AndroidManifest.xml build/compiled/*.flat \
+            -A app/src/main/assets
+          d8 --lib "$ANDROID_JAR" --min-api 24 --output build/dex \
+            build/app-classes.jar libs/ext/classes.jar libs/annotation-1.2.0.jar libs/ext/core-classes.jar
+          python3 -c "import zipfile; z=zipfile.ZipFile('build/app-unsigned.apk','a',zipfile.ZIP_DEFLATED); z.write('build/dex/classes.dex','classes.dex'); z.close()"
+          zipalign -f 4 build/app-unsigned.apk build/app-aligned.apk
+          apksigner sign --ks release.keystore --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" --key-pass "pass:$KEY_PASSWORD" \
+            --out ../eternal-legends-login-web-release.apk build/app-aligned.apk
+          apksigner verify --verbose ../eternal-legends-login-web-release.apk
+          aapt dump badging ../eternal-legends-login-web-release.apk | grep -E "package:|application:"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: login-apk
+          path: eternal-legends-login-web-release.apk
