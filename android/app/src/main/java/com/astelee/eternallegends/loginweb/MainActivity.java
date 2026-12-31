@@ -2,6 +2,7 @@ package com.astelee.eternallegends.loginweb;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -43,6 +44,17 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         setContentView(webView);
+
+        // O login é um fetch cross-site (origem appassets.androidplatform.net
+        // -> eternal-legends-production.up.railway.app) e o cookie de sessão
+        // (crossAccountSession) chega como cookie de terceiro. O WebView
+        // bloqueia cookies de terceiro por padrão, então sem isto o cookie
+        // nunca é guardado, a raiz do jogo não recebe a sessão e a página
+        // cai na tela antiga de login. Aceitar cookies (primeiro e terceiro)
+        // é o que faz o handoff de sessão funcionar.
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        cookieManager.setAcceptThirdPartyCookies(webView, true);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);

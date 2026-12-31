@@ -19,7 +19,7 @@ Para ver só a tela de carregamento, sem login, acrescente `?previa` ao endereç
 - `recursos`: TODOS os arquivos que a barra deve baixar (mapas, sprites, sons). A barra avança a cada arquivo concluído.
 
 ## 4. Música e imagens
-- Coloque uma música original ou licenciada em `web/assets/musica.mp3` (não vem no pacote).
+- Coloque uma música original ou licenciada em `web/assets/musica.mp3` (já vem uma trilha original sintetizada; substitua se quiser).
 - Fundo do login: `web/assets/fundo.jpg` (convertido do seu PDF). Carregamento: `web/assets/carregamento.png`. Para trocar, mantenha os nomes.
 
 ## 5. Configurações gráficas

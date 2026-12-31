@@ -35,8 +35,28 @@ progress{width:100%;height:18px;accent-color:var(--ouro)}
 .calmo *{animation:none!important}
 .leve .painel{backdrop-filter:none;box-shadow:none}
 [hidden]{display:none!important}
+
+nav{z-index:3}
+.fundo{object-position:center top}
+#sombra{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,#030716b3),linear-gradient(transparent 55%,#030716a6)}
+#particulas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{pointer-events:none}main .painel{pointer-events:auto}
+.painel{background:linear-gradient(160deg,#18264de0,#080d1ee8);box-shadow:inset 0 0 30px #000a,0 0 0 4px #2a1d08,0 0 0 5px #e8c26a,0 0 28px #e8c26a55,0 22px 50px #000d}
+h1,h2{text-shadow:0 2px 3px #000,0 0 14px #e8c26a66}
+input:not([type]),input[type=password]{box-shadow:inset 0 3px 8px #000b}
+button{box-shadow:inset 0 1px 0 #ffffff30,0 4px 10px #000a;text-shadow:0 1px 2px #0008}
+#entrar{text-shadow:none}
+@media(orientation:landscape) and (max-height:600px){
+main{align-items:end;padding-bottom:14px}
+main h1{display:none}
+main .painel{width:min(360px,100%);padding:14px 18px;max-height:64dvh}
+main input:not([type]),main input[type=password]{min-height:38px;margin:3px 0}
+main label{margin:4px 0;font-size:13px}
+main .cheio{width:49%;min-height:40px;margin-top:4px}
+nav button{min-height:36px}}
 </style></head><body>
 <img class="fundo" src="assets/fundo.jpg" alt="">
+<div id="sombra"></div><canvas id="particulas"></canvas>
 <nav><button data-abre="cfg">⚙ Configurações</button><button data-abre="news">📜 Anúncios</button><button id="sair">✕ Sair</button></nav>
 <main><form class="painel" id="form">
 <h1>Eternal Legends</h1>
@@ -65,7 +85,7 @@ progress{width:100%;height:18px;accent-color:var(--ouro)}
 <section id="tela" hidden><img class="fundo" src="assets/carregamento.png" alt=""><div>
 <p id="etapa">Carregando recursos…</p><progress id="barra" max="100" value="0"></progress><b id="pct">0%</b><br><button id="repetir" hidden>Tentar de novo</button></div></section>
 <span id="fps" hidden></span>
-<audio id="musica" src="assets/musica.mp3" loop preload="none"></audio>
+<audio id="musica" src="assets/musica.mp3" loop preload="auto" autoplay></audio>
 <script type="module">
 import init, { entrar, carregar } from './pkg/eternal_login.js';
 const $ = s => document.querySelector(s);
@@ -99,7 +119,26 @@ document.querySelectorAll('[data-c]').forEach(el => {
   el.onchange = aplicar;
 });
 aplicar();
-addEventListener('pointerdown', aplicar, { once: true });
+for (const ev of ['pointerup', 'keydown']) addEventListener(ev, () => { if (cfg.musica) $('#musica').play().catch(() => {}) });
+document.addEventListener('visibilitychange', () => document.hidden ? $('#musica').pause() : aplicar());
+const tela = $('#particulas'), ctx = tela.getContext('2d');
+const pontos = Array.from({ length: 60 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, v: .03 + Math.random() * .05, petala: i % 4 === 0 }));
+let antes = performance.now();
+(function chover(t) {
+  const dt = Math.min(t - antes, 50) / 1000; antes = t;
+  if (tela.width !== innerWidth || tela.height !== innerHeight) { tela.width = innerWidth; tela.height = innerHeight }
+  ctx.clearRect(0, 0, tela.width, tela.height);
+  if (!cfg.leve && !cfg.calmo) for (const p of pontos) {
+    p.y = (p.y + p.v * dt * (p.petala ? 2 : 1)) % 1;
+    const x = p.x * tela.width + Math.sin(t / 900 + p.r * 9) * 18, y = p.y * tela.height;
+    ctx.fillStyle = p.petala ? '#ffb3c8cc' : '#ffe39acc';
+    ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.ellipse(x, y, p.petala ? p.r * 2.2 : p.r, p.r, t / 700 + p.r, 0, 7);
+    ctx.fill();
+  }
+  requestAnimationFrame(chover);
+})(antes);
 addEventListener('click', e => e.target.closest('button') && som());
 document.querySelectorAll('button').forEach(b => b.onpointerenter = e => e.pointerType === 'mouse' && som(990));
 document.querySelectorAll('[data-abre]').forEach(b => b.onclick = () => { $('#' + b.dataset.abre).showModal(); som(520) });
@@ -123,6 +162,15 @@ await init();
 // server/index.js, isWebViewAppCorsPath). Os tamanhos em
 // conf.recursos_jogo servem de peso; o Content-Length real de cada resposta
 // corrige o total, então a barra continua certa se o pacote mudar de tamanho.
+// Formata bytes para a barra de carregamento (KB abaixo de 1 MB, MB
+// acima, 1 casa decimal, formato pt-BR).
+function fmtBytes(n) {
+  n = Math.max(0, Math.round(Number(n) || 0));
+  const num = v => Number(v.toFixed(1)).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  if (n >= 1048576) return num(n / 1048576) + ' MB';
+  if (n >= 1024) return num(n / 1024) + ' KB';
+  return n + ' B';
+}
 async function carregarJogo(origemJogo, tamanhos, onProgresso) {
   const loaderResp = await fetch(origemJogo + '/index.js');
   if (!loaderResp.ok) throw new Error('Não foi possível carregar o jogo.');
@@ -140,7 +188,7 @@ async function carregarJogo(origemJogo, tamanhos, onProgresso) {
   const caminho = u => u.split('?')[0];
   let total = lista.reduce((s, u) => s + Number(tamanhos[caminho(u)] || 0), 0);
   let feito = 0, pico = 0;
-  const definir = p => { p = Math.min(100, Math.max(0, p)); if (p < pico) p = pico; pico = p; onProgresso(p); };
+  const definir = p => { p = Math.min(100, Math.max(0, p)); if (p < pico) p = pico; pico = p; onProgresso(p, feito, total); };
   for (const u of lista) {
     const resp = await fetch(origemJogo + '/' + u);
     if (!resp.ok) throw new Error('Falha ao baixar ' + u);
@@ -170,7 +218,10 @@ async function telaCarregamento(previa) {
     const origemJogo = (conf.url_jogo || '').split('?')[0].replace(/\/+$/, '');
     if (origemJogo && conf.recursos_jogo) {
       $('#etapa').textContent = 'Baixando o jogo…';
-      await carregarJogo(origemJogo, conf.recursos_jogo, p => definirBarra(5 + p * 0.95));
+      await carregarJogo(origemJogo, conf.recursos_jogo, (p, feito, total) => {
+        definirBarra(5 + p * 0.95);
+        if (total > 0) $('#etapa').textContent = `Baixando o jogo… ${fmtBytes(feito)} / ${fmtBytes(total)}`;
+      });
     }
     $('#etapa').textContent = 'Pronto!';
     dispatchEvent(new CustomEvent('eternal:pronto'));
