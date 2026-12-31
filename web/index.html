@@ -1,0 +1,194 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eternal Legends</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ouro:#e8c26a;--escuro:rgba(10,18,38,.74);--e:1}
+*{box-sizing:border-box;margin:0}
+body{height:100dvh;overflow:hidden;background:#071022;color:#fff;font:15px system-ui,sans-serif}
+.fundo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+@media(orientation:portrait){.fundo{object-fit:contain;object-position:top}main{align-items:end!important}}
+main{position:fixed;inset:0;display:grid;place-items:center;padding:10px}
+.painel{background:var(--escuro);backdrop-filter:blur(10px);border:2px solid var(--ouro);outline:1px solid #8a6a28;outline-offset:-7px;border-radius:14px;padding:20px;width:min(340px,100%);max-height:96dvh;overflow:auto;box-shadow:0 0 22px #e8c26a66,0 18px 40px #000a;zoom:var(--e)}
+main .painel{animation:surge .6s ease-out}
+@keyframes surge{0%{opacity:0;transform:scale(.88)}75%{opacity:1;transform:scale(1.025)}}
+h1,h2{font-family:Cinzel,serif;color:var(--ouro);text-align:center;font-size:22px;margin-bottom:10px}
+input:not([type]),input[type=password],select{width:100%;min-height:44px;margin:5px 0;padding:0 12px;background:#0b1430;color:#fff;border:1px solid var(--ouro);border-radius:8px;font-size:16px}
+button{min-height:44px;padding:0 16px;border:1px solid var(--ouro);border-radius:8px;background:var(--escuro);color:var(--ouro);font:600 14px Cinzel,serif;cursor:pointer}
+button:hover{filter:brightness(1.3);box-shadow:0 0 12px #e8c26a99}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.7}
+.cheio{width:100%;margin-top:8px}
+#entrar{background:linear-gradient(#f4d88c,#b98a32);color:#1a1205}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}
+a{color:var(--ouro)}
+nav{position:fixed;top:8px;right:8px;display:flex;gap:6px}
+nav button{font-size:12px;padding:0 10px}
+dialog{margin:auto;background:none;border:0;color:#fff;padding:0;width:min(360px,94vw)}
+dialog .painel{width:100%}
+dialog::backdrop{background:#0009}
+#msg{text-align:center;margin-top:8px;min-height:20px}
+#tela{position:fixed;inset:0;z-index:5;background:#071022}
+#tela div{position:absolute;left:8%;right:8%;bottom:6%;text-align:center;text-shadow:0 1px 4px #000}
+progress{width:100%;height:18px;accent-color:var(--ouro)}
+#fps{position:fixed;left:8px;top:8px}
+.calmo *{animation:none!important}
+.leve .painel{backdrop-filter:none;box-shadow:none}
+[hidden]{display:none!important}
+</style></head><body>
+<img class="fundo" src="assets/fundo.jpg" alt="">
+<nav><button data-abre="cfg">⚙ Configurações</button><button data-abre="news">📜 Anúncios</button><button id="sair">✕ Sair</button></nav>
+<main><form class="painel" id="form">
+<h1>Eternal Legends</h1>
+<input id="user" placeholder="👤 Usuário ou e-mail" autocomplete="username" required>
+<input id="pass" type="password" placeholder="🔒 Senha" autocomplete="current-password" required>
+<label><span><input type="checkbox" id="lembrar"> Lembrar acesso</span><a id="esqueci" href="#">Esqueci minha senha</a></label>
+<button id="entrar" class="cheio">Entrar</button>
+<button type="button" id="criar" class="cheio">Criar conta</button>
+<p id="msg" role="status"></p>
+</form></main>
+<dialog id="cfg"><form method="dialog" class="painel"><h2>Configurações</h2>
+<label>Qualidade<select data-c="qualidade"><option>Baixa</option><option>Média</option><option selected>Alta</option><option>Ultra</option></select></label>
+<label>Efeitos gráficos<select data-c="efeitosGraf"><option>Baixos</option><option selected>Altos</option></select></label>
+<label>Limite de FPS<select data-c="fps"><option>Automático</option><option>20</option><option>30</option><option>45</option><option>60</option><option>90</option><option>120</option></select></label>
+<label>Mostrar FPS<input type="checkbox" data-c="verFps"></label>
+<label>Escala da interface<input type="range" min="0.8" max="1.2" step="0.05" value="1" data-c="escala"></label>
+<label>Música<input type="checkbox" data-c="musica" checked></label>
+<label>Efeitos sonoros<input type="checkbox" data-c="sfx" checked></label>
+<label>Volume geral<input type="range" max="1" step="0.05" value="0.8" data-c="vGeral"></label>
+<label>Volume da música<input type="range" max="1" step="0.05" value="0.5" data-c="vMusica"></label>
+<label>Volume dos efeitos<input type="range" max="1" step="0.05" value="0.6" data-c="vSfx"></label>
+<label>Reduzir animações<input type="checkbox" data-c="calmo"></label>
+<label>Reduzir efeitos visuais<input type="checkbox" data-c="leve"></label>
+<button type="button" id="full" class="cheio">Tela cheia</button><button class="cheio">Fechar</button></form></dialog>
+<dialog id="news"><form method="dialog" class="painel"><h2>Anúncios</h2><div id="lista"></div><button class="cheio">Fechar</button></form></dialog>
+<section id="tela" hidden><img class="fundo" src="assets/carregamento.png" alt=""><div>
+<p id="etapa">Carregando recursos…</p><progress id="barra" max="100" value="0"></progress><b id="pct">0%</b><br><button id="repetir" hidden>Tentar de novo</button></div></section>
+<span id="fps" hidden></span>
+<audio id="musica" src="assets/musica.mp3" loop preload="none"></audio>
+<script type="module">
+import init, { entrar, carregar } from './pkg/eternal_login.js';
+const $ = s => document.querySelector(s);
+const ler = k => { try { return localStorage.getItem(k) } catch { return null } };
+const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const cfg = JSON.parse(ler('el_cfg') || '{}');
+let audio;
+function som(freq = 660) {
+  if (!cfg.sfx) return;
+  audio ??= new AudioContext();
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.15 * cfg.vGeral * cfg.vSfx + 0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.12);
+}
+function aplicar() {
+  document.querySelectorAll('[data-c]').forEach(el => cfg[el.dataset.c] = el.type === 'checkbox' ? el.checked : el.value);
+  gravar('el_cfg', JSON.stringify(cfg));
+  document.documentElement.style.setProperty('--e', cfg.escala);
+  document.body.classList.toggle('calmo', cfg.calmo);
+  document.body.classList.toggle('leve', cfg.leve);
+  $('#fps').hidden = !cfg.verFps;
+  $('#musica').volume = cfg.vGeral * cfg.vMusica;
+  if (!cfg.musica) $('#musica').pause();
+  else if (navigator.userActivation?.hasBeenActive) $('#musica').play().catch(() => {});
+}
+document.querySelectorAll('[data-c]').forEach(el => {
+  const v = cfg[el.dataset.c];
+  if (v !== undefined) el[el.type === 'checkbox' ? 'checked' : 'value'] = v;
+  el.onchange = aplicar;
+});
+aplicar();
+addEventListener('pointerdown', aplicar, { once: true });
+addEventListener('click', e => e.target.closest('button') && som());
+document.querySelectorAll('button').forEach(b => b.onpointerenter = e => e.pointerType === 'mouse' && som(990));
+document.querySelectorAll('[data-abre]').forEach(b => b.onclick = () => { $('#' + b.dataset.abre).showModal(); som(520) });
+let quadros = 0, ini = performance.now();
+(function medir(t) { quadros++; if (t - ini >= 1000) { $('#fps').textContent = quadros + ' FPS'; quadros = 0; ini = t } requestAnimationFrame(medir) })(ini);
+$('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+$('#sair').onclick = () => window.Android?.sair ? window.Android.sair() : (window.close(), $('#msg').textContent = 'Feche a aba para sair.');
+$('#user').value = ler('el_user') || ''; $('#lembrar').checked = !!ler('el_user');
+const conf = await (await fetch('config.json')).json();
+for (const [id, url] of [['#criar', conf.url_criar_conta], ['#esqueci', conf.url_esqueci_senha]])
+  $(id).onclick = e => { e.preventDefault(); url ? location.href = url : $('#msg').textContent = 'Link ainda não configurado.' };
+fetch('news.json').then(r => r.json()).then(l => l.forEach(n => {
+  const h = document.createElement('h3'), p = document.createElement('p');
+  h.textContent = `${n.tipo}: ${n.titulo}`; p.textContent = n.texto; $('#lista').append(h, p);
+})).catch(() => $('#lista').textContent = 'Não foi possível carregar os anúncios.');
+await init();
+// Baixa os scripts de entrada do jogo com progresso REAL em bytes, para a
+// barra mostrar o download de verdade. Lê o carregador (/index.js) para
+// listar os arquivos atuais e baixa cada um com streaming (ReadableStream).
+// O servidor libera esses caminhos por CORS para a origem do app (veja
+// server/index.js, isWebViewAppCorsPath). Os tamanhos em
+// conf.recursos_jogo servem de peso; o Content-Length real de cada resposta
+// corrige o total, então a barra continua certa se o pacote mudar de tamanho.
+async function carregarJogo(origemJogo, tamanhos, onProgresso) {
+  const loaderResp = await fetch(origemJogo + '/index.js');
+  if (!loaderResp.ok) throw new Error('Não foi possível carregar o jogo.');
+  const loaderText = await loaderResp.text();
+  const urls = new Set();
+  const re = /["']((?:libs|js)\/[^"'\s]+\.js(?:\?[^"'\s]*)?)["']/g;
+  let m;
+  while ((m = re.exec(loaderText))) {
+    const u = m[1];
+    if (u.includes('/beta/') || u.includes('bundle_beta')) continue;
+    urls.add(u);
+  }
+  const lista = [...urls];
+  if (!lista.length) throw new Error('Não foi possível listar os arquivos do jogo.');
+  const caminho = u => u.split('?')[0];
+  let total = lista.reduce((s, u) => s + Number(tamanhos[caminho(u)] || 0), 0);
+  let feito = 0, pico = 0;
+  const definir = p => { p = Math.min(100, Math.max(0, p)); if (p < pico) p = pico; pico = p; onProgresso(p); };
+  for (const u of lista) {
+    const resp = await fetch(origemJogo + '/' + u);
+    if (!resp.ok) throw new Error('Falha ao baixar ' + u);
+    const real = Number(resp.headers.get('content-length') || 0);
+    const previsto = Number(tamanhos[caminho(u)] || 0);
+    if (real > 0) total += (previsto > 0 ? real - previsto : real);
+    if (!resp.body) { feito += real; if (total > 0) definir(feito / total * 100); continue; }
+    const reader = resp.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      feito += value.byteLength;
+      if (total > 0) definir(feito / total * 100);
+    }
+  }
+  definir(100);
+}
+async function telaCarregamento(previa) {
+  $('#tela').hidden = false; $('#repetir').hidden = true;
+  const definirBarra = p => { $('#barra').value = p; $('#pct').textContent = Math.round(p) + '%'; };
+  $('#etapa').textContent = 'Carregando recursos…';
+  try {
+    // Recursos da própria tela de login (locais, rápidos).
+    await carregar(conf.recursos, p => definirBarra(p * 0.05));
+    if (previa) { $('#etapa').textContent = 'Pronto!'; return; }
+    // Scripts de entrada do jogo, com progresso real em bytes.
+    const origemJogo = (conf.url_jogo || '').split('?')[0].replace(/\/+$/, '');
+    if (origemJogo && conf.recursos_jogo) {
+      $('#etapa').textContent = 'Baixando o jogo…';
+      await carregarJogo(origemJogo, conf.recursos_jogo, p => definirBarra(5 + p * 0.95));
+    }
+    $('#etapa').textContent = 'Pronto!';
+    dispatchEvent(new CustomEvent('eternal:pronto'));
+    if (conf.url_jogo) location.href = conf.url_jogo;
+  } catch (e) { $('#etapa').textContent = e; $('#repetir').hidden = false; $('#repetir').onclick = () => telaCarregamento(previa) }
+}
+$('#form').onsubmit = async e => {
+  e.preventDefault();
+  const b = $('#entrar'), m = $('#msg');
+  b.disabled = true; b.textContent = 'Entrando…'; m.textContent = ''; som(440);
+  try {
+    const resposta = await entrar(conf.api_login, $('#user').value.trim(), $('#pass').value);
+    sessionStorage.setItem('el_sessao', resposta);
+    gravar('el_user', $('#lembrar').checked ? $('#user').value.trim() : '');
+    $('#pass').value = ''; m.textContent = '✔ Login aceito'; som(880);
+    await telaCarregamento(false);
+  } catch (err) { m.textContent = '✖ ' + err; som(180) }
+  b.disabled = false; b.textContent = 'Entrar';
+};
+if (location.search.includes('previa')) telaCarregamento(true);
+</script></body></html>

@@ -1,0 +1,10 @@
+*.keystore
+*.apk
+/target/
+/android/build/
+*.log
+.sysroot/
+web/pkg/
+android/app/src/main/assets/pkg/
+android/local.properties
+*.idsig
